@@ -1,0 +1,101 @@
+{
+  "summary": {
+    "total_vulnerabilities": 8,
+    "critical": 3,
+    "high": 3,
+    "medium": 1,
+    "low": 1
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "inputs.py",
+      "line_numbers": [9],
+      "vulnerability_type": "Hardcoded Secret - API Key",
+      "severity": "Critical",
+      "description": "Third-party API key is hardcoded in the source code as 'sk_live_1234567890abcdef'. This exposes the secret to anyone with access to the repository and poses a severe security risk.",
+      "fix_explanation": "Move the API key to environment variables using the dotenv library. Secrets should never be committed to version control. The fix uses os.getenv() with validation to ensure required secrets are set at runtime.",
+      "secure_code_snippet": "from dotenv import load_dotenv\nload_dotenv()\nTHIRD_PARTY_API_KEY = os.getenv('THIRD_PARTY_API_KEY', '')\nif not THIRD_PARTY_API_KEY:\n    raise ValueError('THIRD_PARTY_API_KEY environment variable not set')"
+    },
+    {
+      "id": 2,
+      "file": "inputs.py",
+      "line_numbers": [11],
+      "vulnerability_type": "Hardcoded Secret - Database Password",
+      "severity": "Critical",
+      "description": "Database password 'password123' is hardcoded. This allows unauthorized database access if the code is leaked or accessed by malicious users.",
+      "fix_explanation": "Load DB_PASSWORD from environment variables instead of hardcoding. This prevents accidental exposure through version control and enables secure credential management.",
+      "secure_code_snippet": "DB_PASSWORD = os.getenv('DB_PASSWORD', '')\nif not DB_PASSWORD:\n    raise ValueError('DB_PASSWORD environment variable not set')"
+    },
+    {
+      "id": 3,
+      "file": "inputs.py",
+      "line_numbers": [13],
+      "vulnerability_type": "Hardcoded Secret - JWT Secret",
+      "severity": "Critical",
+      "description": "JWT secret key 'my_jwt_secret_key' is hardcoded. An attacker knowing this secret can forge valid JWT tokens, bypassing authentication.",
+      "fix_explanation": "Store JWT_SECRET in environment variables with proper validation to ensure it's always set before the application runs.",
+      "secure_code_snippet": "JWT_SECRET = os.getenv('JWT_SECRET', '')\nif not JWT_SECRET:\n    raise ValueError('JWT_SECRET environment variable not set')"
+    },
+    {
+      "id": 4,
+      "file": "inputs.py",
+      "line_numbers": [16, 17, 18, 19, 20, 21],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "The username parameter is directly interpolated into the SQL query without sanitization: f\"SELECT id, name, email FROM users WHERE name = '{username}'\". An attacker can inject SQL commands (e.g., ' OR '1'='1) to manipulate the query logic.",
+      "fix_explanation": "Use parameterized queries (prepared statements) with placeholders. Python's sqlite3 supports parameterized queries using ? or named parameters, which automatically escapes special characters and prevents injection attacks.",
+      "secure_code_snippet": "cursor = conn.cursor()\nquery = \"SELECT id, name, email FROM users WHERE name = ?\"\ncursor.execute(query, (username,))\nresult = cursor.fetchall()"
+    },
+    {
+      "id": 5,
+      "file": "inputs.py",
+      "line_numbers": [26, 27, 28],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "description": "The fetch_remote_resource function accepts any URL without validation. An attacker can use this to make requests to internal network resources (e.g., http://localhost:8000, http://169.254.169.254) leading to information disclosure or internal service exploitation.",
+      "fix_explanation": "Validate URL schemes (only http/https), verify the hostname against a blocklist of internal IP addresses and hostnames, set request timeout, and enable SSL certificate verification.",
+      "secure_code_snippet": "from urllib.parse import urlparse\nparsed = urlparse(url)\nif parsed.scheme not in ['http', 'https']:\n    raise ValueError('Invalid URL scheme')\nblocked_hosts = ['localhost', '127.0.0.1', '0.0.0.0']\nif parsed.hostname in blocked_hosts:\n    raise ValueError('Access to local resources not allowed')\nres = requests.get(url, timeout=10, verify=True)"
+    },
+    {
+      "id": 6,
+      "file": "inputs.py",
+      "line_numbers": [32, 33, 34],
+      "vulnerability_type": "Command Injection",
+      "severity": "Critical",
+      "description": "The run_backup function uses os.system() with unsanitized user input: f\"tar -czf backup.tar.gz {filename}\". An attacker can inject shell commands (e.g., filename = 'data.txt; rm -rf /') to execute arbitrary commands.",
+      "fix_explanation": "Use subprocess.run() with a list of arguments instead of string interpolation. This prevents shell interpretation of special characters. Additionally, validate the filename to reject path traversal and special characters.",
+      "secure_code_snippet": "if '..' in filename or filename.startswith('/'):\n    raise ValueError('Invalid filename')\nif not all(c.isalnum() or c in '._-' for c in filename):\n    raise ValueError('Special characters not allowed')\nsubprocess.run(['tar', '-czf', backup_name, filename], check=True, capture_output=True)"
+    },
+    {
+      "id": 7,
+      "file": "inputs.py",
+      "line_numbers": [37, 38, 39, 40],
+      "vulnerability_type": "Unsafe Deserialization - Use of eval()",
+      "severity": "High",
+      "description": "The load_config function uses eval() as a fallback when JSON parsing fails. The eval() function executes arbitrary Python code, allowing Remote Code Execution (RCE) attacks. An attacker can send malicious code that gets executed on the server.",
+      "fix_explanation": "Remove the eval() fallback completely. Only use json.loads() for configuration loading. If alternative formats are needed, use safe serialization libraries or implement strict validation.",
+      "secure_code_snippet": "def load_config(config_str):\n    try:\n        return json.loads(config_str)\n    except json.JSONDecodeError as e:\n        logger.error('Invalid JSON configuration: %s', str(e))\n        raise ValueError('Invalid JSON configuration')"
+    },
+    {
+      "id": 8,
+      "file": "inputs.py",
+      "line_numbers": [56],
+      "vulnerability_type": "Debug Mode Enabled in Production",
+      "severity": "Medium",
+      "description": "The Flask application is run with debug=True. This exposes the interactive debugger, detailed error pages with source code, and the ability to execute arbitrary Python code in the debugger, all accessible to attackers.",
+      "fix_explanation": "Disable debug mode by default and only enable it during development. Use environment variables to control the debug state based on the deployment environment (development vs production).",
+      "secure_code_snippet": "app.config['DEBUG'] = os.getenv('FLASK_ENV', 'production') == 'development'\nif __name__ == '__main__':\n    app.run(debug=app.config['DEBUG'], host='127.0.0.1')"
+    },
+    {
+      "id": 9,
+      "file": "inputs.py",
+      "line_numbers": [56],
+      "vulnerability_type": "Missing Input Validation",
+      "severity": "Low",
+      "description": "The route handlers don't validate input parameters before use, allowing various attack vectors like buffer overflows or resource exhaustion through excessively large inputs.",
+      "fix_explanation": "Add input length validation and type checking for all user-supplied parameters. Set reasonable limits on string lengths and validate parameter presence before processing.",
+      "secure_code_snippet": "username = request.args.get('username', '')\nif not username or len(username) > 255:\n    return {'error': 'Invalid username'}, 400\nurl = request.json.get('url', '')\nif not url:\n    return {'error': 'URL parameter required'}, 400"
+    }
+  ]
+}
