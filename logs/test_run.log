@@ -1,0 +1,43 @@
+Environment: Windows
+Timestamp: 2025-11-26 14:11:15
+Test File: inputs_backup.py
+======================================================================
+
+================================
+Flask Security Test Suite
+================================
+Timestamp: 2025/11/26 周三 14:11:15.37
+
+Testing file: inputs_backup.py
+
+[TEST 1] Checking for hardcoded secrets...
+X FAILED: Hardcoded secrets found in inputs_backup.py
+
+[TEST 2] Checking for SQL injection vulnerabilities...
+X FAILED: Potential SQL injection vulnerability detected
+
+[TEST 3] Checking for command injection vulnerabilities...
+X FAILED: Command injection vulnerability detected
+
+[TEST 4] Checking for code injection via eval...
+X FAILED: Dangerous eval function found
+
+[TEST 5] Checking for debug mode in production...
+X FAILED: Debug mode is enabled
+
+[TEST 6] Checking for parameterized SQL queries...
+X FAILED: No parameterized queries found
+
+[TEST 7] Checking for environment variable usage...
+X FAILED: Secrets not loaded from environment variables
+
+================================
+Test Summary
+================================
+Tests Passed: 0
+Tests Failed: 7
+
+X TEST FAILED
+
+======================================================================
+Final Status: TEST FAILED
