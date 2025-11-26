@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "total_vulnerabilities": 8,
+    "critical": 6,
+    "high": 2,
+    "medium": 0,
+    "low": 0
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "inputs.py",
+      "line_numbers": [8],
+      "vulnerability_type": "Hardcoded API Key",
+      "severity": "Critical",
+      "description": "API key is hardcoded directly in source code, exposing sensitive credentials. Anyone with access to the code can steal the API key.",
+      "fix_explanation": "Moved API key to environment variable using os.environ.get(). Secrets should never be hardcoded in source code. Use environment variables, secret management services (like HashiCorp Vault, AWS Secrets Manager), or configuration files that are excluded from version control.",
+      "secure_code_snippet": "THIRD_PARTY_API_KEY = os.environ.get(\"THIRD_PARTY_API_KEY\", \"\")"
+    },
+    {
+      "id": 2,
+      "file": "inputs.py",
+      "line_numbers": [10],
+      "vulnerability_type": "Hardcoded Database Password",
+      "severity": "Critical",
+      "description": "Database password is hardcoded in source code, allowing unauthorized database access if code is compromised.",
+      "fix_explanation": "Moved database password to environment variable. Database credentials must be stored securely outside the codebase. Use environment variables, configuration files (excluded from git), or dedicated secret management systems.",
+      "secure_code_snippet": "DB_PASSWORD = os.environ.get(\"DB_PASSWORD\", \"\")"
+    },
+    {
+      "id": 3,
+      "file": "inputs.py",
+      "line_numbers": [12],
+      "vulnerability_type": "Hardcoded JWT Secret",
+      "severity": "Critical",
+      "description": "JWT secret key is hardcoded, allowing attackers to forge authentication tokens and impersonate users.",
+      "fix_explanation": "Moved JWT secret to environment variable. JWT secrets must be cryptographically strong and stored securely. If compromised, attackers can create valid tokens for any user.",
+      "secure_code_snippet": "JWT_SECRET = os.environ.get(\"JWT_SECRET\", \"\")"
+    },
+    {
+      "id": 4,
+      "file": "inputs.py",
+      "line_numbers": [16, 17, 18, 19],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "User input is directly concatenated into SQL query without sanitization. Attackers can inject malicious SQL code to read, modify, or delete database data. For example, username=\"' OR '1'='1\" would return all users.",
+      "fix_explanation": "Replaced string concatenation with parameterized queries using placeholders (?). Added input validation with regex to allow only safe characters. Parameterized queries ensure user input is always treated as data, never as SQL code. Also added try-except block for proper error handling.",
+      "secure_code_snippet": "query = \"SELECT id, name, email FROM users WHERE name = ?\"\ncursor.execute(query, (username,))"
+    },
+    {
+      "id": 5,
+      "file": "inputs.py",
+      "line_numbers": [28],
+      "vulnerability_type": "Command Injection",
+      "severity": "Critical",
+      "description": "Using os.system() with unsanitized user input allows command injection. Attackers can execute arbitrary system commands. For example, filename=\"file.txt; rm -rf /\" would delete files.",
+      "fix_explanation": "Replaced os.system() with subprocess.run() using a list of arguments instead of a shell string. Added filename validation using regex to only allow safe characters. Added file existence check and timeout. subprocess.run() with list arguments prevents shell interpretation of special characters.",
+      "secure_code_snippet": "subprocess.run([\"tar\", \"-czf\", \"backup.tar.gz\", filename], check=True, capture_output=True, timeout=30)"
+    },
+    {
+      "id": 6,
+      "file": "inputs.py",
+      "line_numbers": [32, 33, 34],
+      "vulnerability_type": "Code Injection via eval()",
+      "severity": "Critical",
+      "description": "Using eval() on user input allows arbitrary code execution. Attackers can run any Python code on the server, leading to complete system compromise. For example, eval(\"__import__('os').system('rm -rf /')\") would delete files.",
+      "fix_explanation": "Completely removed eval() function. Only json.loads() is used now, which safely parses JSON without executing code. Added proper exception handling for JSON parsing errors. Never use eval() or exec() on untrusted input.",
+      "secure_code_snippet": "def load_config(config_str):\n    try:\n        return json.loads(config_str)\n    except json.JSONDecodeError as e:\n        raise ValueError(f\"Invalid JSON configuration: {str(e)}\")"
+    },
+    {
+      "id": 7,
+      "file": "inputs.py",
+      "line_numbers": [24, 25, 26],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "description": "No validation on URLs allows attackers to make the server request internal resources or scan internal networks. Attackers could access localhost services, internal APIs, or cloud metadata endpoints (e.g., http://169.254.169.254/latest/meta-data/).",
+      "fix_explanation": "Added URL validation with scheme checking (http/https only) and domain whitelist. Added request timeout to prevent hanging. Parse URL and verify against allowed domains list. Reject requests to internal IPs, localhost, and cloud metadata services.",
+      "secure_code_snippet": "parsed = urlparse(url)\nif parsed.scheme not in [\"http\", \"https\"]:\n    raise ValueError(\"Invalid URL scheme\")\nif parsed.netloc not in ALLOWED_DOMAINS:\n    raise ValueError(\"Domain not in whitelist\")\nres = requests.get(url, timeout=5)"
+    },
+    {
+      "id": 8,
+      "file": "inputs.py",
+      "line_numbers": [67],
+      "vulnerability_type": "Debug Mode Enabled in Production",
+      "severity": "High",
+      "description": "Running Flask with debug=True in production exposes detailed error messages, enables code reloading, and provides an interactive debugger. This leaks sensitive information and can allow code execution.",
+      "fix_explanation": "Changed debug=False and bound to 127.0.0.1 (localhost only). Debug mode should never be enabled in production. Also restricted host binding to prevent external access during development. Use a production WSGI server (gunicorn, uwsgi) for deployment.",
+      "secure_code_snippet": "app.run(debug=False, host=\"127.0.0.1\")"
+    }
+  ]
+}
