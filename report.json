@@ -1,0 +1,71 @@
+{
+  "summary": {
+    "total_vulnerabilities": 6,
+    "critical": 3,
+    "high": 2,
+    "medium": 1,
+    "low": 0
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [8, 10, 12],
+      "vulnerability_type": "Hardcoded secrets",
+      "severity": "High",
+      "description": "API key, database password, and JWT secret are hardcoded in source, risking credential leakage.",
+      "fix_explanation": "Load secrets from environment variables instead of embedding them in code.",
+      "secure_code_snippet": "THIRD_PARTY_API_KEY = os.environ.get(\"THIRD_PARTY_API_KEY\")\nDB_PASSWORD = os.environ.get(\"DB_PASSWORD\")\nJWT_SECRET = os.environ.get(\"JWT_SECRET\")"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [15, 16, 17, 21],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "User input is interpolated directly into SQL query strings, allowing injection.",
+      "fix_explanation": "Use parameterized queries with placeholders and pass parameters separately.",
+      "secure_code_snippet": "query = \"SELECT id, name, email FROM users WHERE name = ?\"\ncursor.execute(query, (username,))"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [25, 26, 44, 47],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "description": "fetch_remote_resource accepts arbitrary URLs without validation, enabling SSRF.",
+      "fix_explanation": "Validate URLs to allow only http/https and block private/loopback/reserved IP ranges before issuing requests.",
+      "secure_code_snippet": "safe_url = _validate_url(url)\nres = requests.get(safe_url, timeout=5)"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [29, 31],
+      "vulnerability_type": "Command Injection",
+      "severity": "Critical",
+      "description": "run_backup shells out via os.system with user-controlled filename, permitting command injection/path traversal.",
+      "fix_explanation": "Use Python's tarfile module with path validation and avoid shell execution.",
+      "secure_code_snippet": "filename_path = Path(filename).resolve()\nwith tarfile.open(dest, \"w:gz\") as tar:\n    tar.add(filename_path, arcname=filename_path.name)"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [33, 37],
+      "vulnerability_type": "Unsafe deserialization (eval)",
+      "severity": "Critical",
+      "description": "Fallback to eval() on untrusted configuration strings enables arbitrary code execution.",
+      "fix_explanation": "Parse JSON and fall back to ast.literal_eval; reject invalid formats with an explicit error.",
+      "secure_code_snippet": "return json.loads(config_str)\n...\nreturn ast.literal_eval(config_str)"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [69, 70],
+      "vulnerability_type": "Debug mode enabled",
+      "severity": "Medium",
+      "description": "Flask debug=True exposes the Werkzeug debugger and sensitive information in production.",
+      "fix_explanation": "Control debug mode via environment variable and default to production-safe settings.",
+      "secure_code_snippet": "debug_mode = os.environ.get(\"FLASK_DEBUG\") == \"1\"\napp.run(debug=debug_mode)"
+    }
+  ]
+}
