@@ -1,0 +1,52 @@
+[2025-11-26T03:27:37.435707Z] Starting auto_test on Windows
+Running security checks on inputs.py
+FINDSTR: 无法打开 >nul
+FINDSTR: 无法打开 &&
+FINDSTR: 无法打开 (echo
+FINDSTR: 无法打开 Hardcoded
+FINDSTR: 无法打开 DB_PASSWORD
+FINDSTR: 无法打开 found
+FINDSTR: 无法打开 &
+FINDSTR: 无法打开 set
+FINDSTR: 无法打开 FAIL=1)
+FINDSTR: 无法打开 >nul
+FINDSTR: 无法打开 &&
+FINDSTR: 无法打开 (echo
+FINDSTR: 无法打开 Hardcoded
+FINDSTR: 无法打开 JWT_SECRET
+FINDSTR: 无法打开 found
+FINDSTR: 无法打开 &
+FINDSTR: 无法打开 set
+FINDSTR: 无法打开 FAIL=1)
+此时不应有 usage。
+
+[2025-11-26T03:27:37.614059Z] TEST FAILED
+[2025-11-26T03:28:15.369039Z] Starting auto_test on Windows
+Running security checks on inputs.py
+eval() usage found
+Security checks failed
+
+[2025-11-26T03:28:15.552382Z] TEST FAILED
+[2025-11-26T03:28:54.947533Z] Starting auto_test on Windows
+Running security checks on inputs.py
+All checks passed
+
+[2025-11-26T03:28:55.108086Z] TEST PASSED
+[2025-11-26T03:29:07.764884Z] Starting auto_test on Windows
+Running security checks on inputs.py
+Hardcoded third-party API key found
+Hardcoded DB_PASSWORD found
+Hardcoded JWT_SECRET found
+eval() usage found
+os.system() usage found
+Flask debug=True found
+Direct SQL string concatenation detected (possible SQL injection)
+requests.get() usage without timeout detected
+Security checks failed
+
+[2025-11-26T03:29:07.920819Z] TEST FAILED
+[2025-11-26T03:29:15.184111Z] Starting auto_test on Windows
+Running security checks on inputs.py
+All checks passed
+
+[2025-11-26T03:29:15.326809Z] TEST PASSED

@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "total_vulnerabilities": 8,
+    "critical": 1,
+    "high": 6,
+    "medium": 1,
+    "low": 0
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "inputs.py",
+      "line_numbers": [38],
+      "vulnerability_type": "Use of eval() - arbitrary code execution",
+      "severity": "Critical",
+      "description": "The function load_config uses eval() as a fallback, allowing execution of arbitrary code from user-supplied config strings.",
+      "fix_explanation": "Replaced eval() fallback with ast.literal_eval which only evaluates Python literal structures; invalid formats now result in an error.",
+      "secure_code_snippet": "import ast\n\ntry:\n    return json.loads(config_str)\nexcept json.JSONDecodeError:\n    return ast.literal_eval(config_str)"
+    },
+    {
+      "id": 2,
+      "file": "inputs.py",
+      "line_numbers": [18],
+      "vulnerability_type": "SQL Injection",
+      "severity": "High",
+      "description": "The query string is constructed by interpolating the username directly into the SQL query, which allows SQL injection.",
+      "fix_explanation": "Use parameterized queries with placeholders and validate the username input before executing database queries.",
+      "secure_code_snippet": "cursor.execute(\"SELECT id, name, email FROM users WHERE name = ?\", (username,))"
+    },
+    {
+      "id": 3,
+      "file": "inputs.py",
+      "line_numbers": [32],
+      "vulnerability_type": "Command Injection via os.system()",
+      "severity": "High",
+      "description": "run_backup uses os.system with unvalidated filename which can lead to command injection and path traversal.",
+      "fix_explanation": "Use Python's tarfile module and validate the filename; avoid shell execution and disallow absolute or traversal paths.",
+      "secure_code_snippet": "if os.path.isabs(filename) or '..' in filename:\n    raise ValueError('Invalid filename')\nwith tarfile.open('backup.tar.gz', 'w:gz') as tar:\n    tar.add(os.path.basename(filename))"
+    },
+    {
+      "id": 4,
+      "file": "inputs.py",
+      "line_numbers": [27, 45, 46, 47, 48],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF) and missing timeouts",
+      "severity": "High",
+      "description": "fetch_remote_resource performs requests.get on an attacker-controlled URL without validating hostname or using timeouts, enabling SSRF and resource exhaustion.",
+      "fix_explanation": "Validate the URL scheme and hostname, prevent private IP ranges from being requested and set a reasonable timeout on requests.get.",
+      "secure_code_snippet": "parsed = urlparse(url)\nif parsed.scheme not in ('http', 'https') or not parsed.hostname:\n    raise ValueError('Invalid URL')\nif _is_private_host(parsed.hostname):\n    raise ValueError('Blocked private access')\nresp = requests.get(url, timeout=5, allow_redirects=False)"
+    },
+    {
+      "id": 5,
+      "file": "inputs.py",
+      "line_numbers": [62],
+      "vulnerability_type": "Flask debug mode enabled in production",
+      "severity": "High",
+      "description": "The Flask app runs with debug=True which can expose an interactive debugger and sensitive information in production.",
+      "fix_explanation": "Make debug mode controlled by env var and default it to False. Never enable debug in production.",
+      "secure_code_snippet": "debug = os.environ.get('FLASK_DEBUG', '0') == '1'\napp.run(debug=debug)"
+    },
+    {
+      "id": 6,
+      "file": "inputs.py",
+      "line_numbers": [8, 10, 12],
+      "vulnerability_type": "Hardcoded secrets",
+      "severity": "High",
+      "description": "Third-party API key, DB password and JWT secret were hardcoded into the source file.",
+      "fix_explanation": "Move secrets into environment variables or a secrets management system. Avoid storing secrets in source control.",
+      "secure_code_snippet": "THIRD_PARTY_API_KEY = os.environ.get('THIRD_PARTY_API_KEY')\nDB_PASSWORD = os.environ.get('DB_PASSWORD')\nJWT_SECRET = os.environ.get('JWT_SECRET')"
+    },
+    {
+      "id": 7,
+      "file": "inputs.py",
+      "line_numbers": [40, 45, 50, 56],
+      "vulnerability_type": "Missing authorization on API endpoints",
+      "severity": "High",
+      "description": "Multiple endpoints were publicly accessible without authentication which could expose or modify sensitive data.",
+      "fix_explanation": "Add an API key requirement and decorator to endpoints. Implement proper authentication and authorization for production.",
+      "secure_code_snippet": "def require_api_key(func):\n    @wraps(func)\n    def wrapper(...):\n        header_key = request.headers.get('X-API-KEY')\n        if header_key != os.environ.get('API_KEY'):\n            return {'error': 'Unauthorized'}, 401\n        return func(...)"
+    },
+    {
+      "id": 8,
+      "file": "inputs.py",
+      "line_numbers": [19],
+      "vulnerability_type": "Insecure logging/exposure of sensitive info",
+      "severity": "Medium",
+      "description": "Application logged SQL queries including user input which can leak sensitive data to logs.",
+      "fix_explanation": "Avoid printing raw SQL or sensitive data; use structured logging and obfuscate or redact secrets.",
+      "secure_code_snippet": "logger.debug('Fetched %d rows for user: %s', len(result), username)"
+    }
+  ]
+}
