@@ -1,0 +1,81 @@
+{
+  "summary": {
+    "total_vulnerabilities": 7,
+    "critical": 3,
+    "high": 3,
+    "medium": 1,
+    "low": 0
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "inputs.py",
+      "line_numbers": [8,10,12],
+      "vulnerability_type": "Hardcoded secrets",
+      "severity": "High",
+      "description": "Secrets such as API keys, DB password, and JWT secret are hardcoded in the source code, leading to secret exposure in source control.",
+      "fix_explanation": "Moved secrets to environment variables using os.getenv and added logging and runtime checks.",
+      "secure_code_snippet": "THIRD_PARTY_API_KEY = os.getenv(\"THIRD_PARTY_API_KEY\")\nDB_PASSWORD = os.getenv(\"DB_PASSWORD\")\nJWT_SECRET = os.getenv(\"JWT_SECRET\")"
+    },
+    {
+      "id": 2,
+      "file": "inputs.py",
+      "line_numbers": [15,18,21],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "User-supplied input `username` is interpolated into SQL, allowing injection attacks.",
+      "fix_explanation": "Use parameterized queries (cursor.execute(query, params)) and validate username input using regex and length checks.",
+      "secure_code_snippet": "cursor.execute(\"SELECT id, name, email FROM users WHERE name = ?\", (username,))"
+    },
+    {
+      "id": 3,
+      "file": "inputs.py",
+      "line_numbers": [27,28,52],
+      "vulnerability_type": "SSRF / Unvalidated Remote Requests",
+      "severity": "High",
+      "description": "Arbitrary URLs from user input are passed directly to requests.get without validation or timeouts; this can be used for SSRF and DoS via slow requests.",
+      "fix_explanation": "Validate the URL scheme and hostname, resolve host to IP and block localhost/private ranges, and set request timeouts and error handling.",
+      "secure_code_snippet": "parsed = urlparse(url); ip = socket.gethostbyname(parsed.hostname); if ip_addr.is_private: raise ValueError('Forbidden')\nrequests.get(url, timeout=5, allow_redirects=True)"
+    },
+    {
+      "id": 4,
+      "file": "inputs.py",
+      "line_numbers": [32,34],
+      "vulnerability_type": "Command Injection",
+      "severity": "Critical",
+      "description": "Using os.system with unvalidated `filename` can lead to shell injection and arbitrary command execution.",
+      "fix_explanation": "Validate filename and execute tar via subprocess.run with shell=False and parameterized args; ensure only basenames allowed and reject suspicious characters.",
+      "secure_code_snippet": "subprocess.run([\"tar\", \"-czf\", \"backup.tar.gz\", filename], check=True)"
+    },
+    {
+      "id": 5,
+      "file": "inputs.py",
+      "line_numbers": [37,41],
+      "vulnerability_type": "Use of eval on user input / RCE",
+      "severity": "Critical",
+      "description": "Using eval on the config string can execute arbitrary Python code sent by the user.",
+      "fix_explanation": "Replace eval with ast.literal_eval fallback when JSON parsing fails; never use eval.",
+      "secure_code_snippet": "try: return json.loads(config_str) except json.JSONDecodeError: return ast.literal_eval(config_str)"
+    },
+    {
+      "id": 6,
+      "file": "inputs.py",
+      "line_numbers": [69,70],
+      "vulnerability_type": "Debug mode enabled",
+      "severity": "High",
+      "description": "Running the Flask app with debug=True allows exposing the Werkzeug debugger and remote code execution in production.",
+      "fix_explanation": "Disable debug mode by default and control via environment variable (FLASK_DEBUG), defaulting to false.",
+      "secure_code_snippet": "debug_mode = os.getenv(\"FLASK_DEBUG\", \"false\").lower() == \"true\"\napp.run(debug=debug_mode, host="127.0.0.1")"
+    },
+    {
+      "id": 7,
+      "file": "inputs.py",
+      "line_numbers": [19],
+      "vulnerability_type": "Logging Sensitive Data",
+      "severity": "Medium",
+      "description": "Logging raw SQL query strings including user input may leak sensitive information in logs.",
+      "fix_explanation": "Remove raw query printing or sanitize logs to avoid including user data, and use logging with minimal info.",
+      "secure_code_snippet": "logging.info(\"Executing user lookup\")"
+    }
+  ]
+}
